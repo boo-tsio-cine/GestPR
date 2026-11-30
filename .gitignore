@@ -11,3 +11,6 @@ dist/
 build/
 .env
 .env.local
+# Fichiers générés
+**/publish/
+**/uploads/pdfs/
