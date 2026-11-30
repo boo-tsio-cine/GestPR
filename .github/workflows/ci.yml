@@ -1,0 +1,68 @@
+name: Pipeline CI - Validation du Projet GestPR
+
+on:
+  push:
+    branches: [ "main", "develop", "feature/**" ]
+  pull_request:
+    branches: [ "main", "develop" ]
+
+jobs:
+  # -------------------------------------------------------------
+  # JOB 1 : Backend .NET (build + tests unitaires)
+  # -------------------------------------------------------------
+  build-backend:
+    name: Backend .NET (Build & Test)
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Récupération du code (Checkout)
+      uses: actions/checkout@v4
+
+    # L'API cible .NET 8, le projet de tests GestPR.Tests cible .NET 9 : on installe les deux
+    - name: Configuration de .NET 8 et 9
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: |
+          8.0.x
+          9.0.x
+
+    - name: Restauration des packages NuGet
+      run: |
+        dotnet restore GestPR/GestPR.csproj
+        dotnet restore GestPR.Tests/GestPR.Tests.csproj
+
+    - name: Compilation du Backend .NET
+      run: dotnet build GestPR/GestPR.csproj --no-restore --configuration Release
+
+    - name: Exécution des tests unitaires (projet GestPR.Tests)
+      run: dotnet test GestPR.Tests/GestPR.Tests.csproj --configuration Release --verbosity normal
+
+  # -------------------------------------------------------------
+  # JOB 2 : Frontend React
+  # -------------------------------------------------------------
+  build-frontend:
+    name: Frontend React (Build & Test)
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Récupération du code (Checkout)
+      uses: actions/checkout@v4
+
+    - name: Configuration de Node.js 24
+      uses: actions/setup-node@v4
+      with:
+        node-version: '24'
+        cache: 'npm'
+        cache-dependency-path: Frontend/package-lock.json
+
+    - name: Installation des dépendances NPM
+      run: npm ci
+      working-directory: ./Frontend
+
+    - name: Exécution des tests unitaires React
+      run: npm test
+      working-directory: ./Frontend
+
+    - name: Build de l'application React
+      run: npm run build
+      working-directory: ./Frontend
