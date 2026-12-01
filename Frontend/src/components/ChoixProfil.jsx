@@ -64,9 +64,11 @@ export default function ChoixProfil() {
             <button className="btn btn-danger" disabled={!choix} onClick={() => navigate(`/demo/${choix}`)}>Entrer</button>
           </div>
           <p className="text-muted small mt-2 mb-0">
-            {/* Astuce : tu peux aussi saisir directement <code>/demo/&lt;Id&gt;</code> dans l'adresse (ex. <code>/demo/12</code>). */}
+            {/* Astuce : tu peux aussi saisir directement <code>/demo/&lt;Id&gt;</code> dans l'adresse (ex. <code>/demo/12</code>).  */}
           </p>
         </div>
+
+        {/* igaig */}
 
         <p className="text-muted small mt-4 mb-0">Mode démonstration : accès direct, sans mot de passe.</p>
       </div>
