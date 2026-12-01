@@ -20,8 +20,9 @@ import Valid from "./components/validateur/valid";
 import TraitementAutomatiqueDocument from "./components/comptabilite/traitement/traitementAutomatiqueDocument";
 import AgentCoordinateur from "./components/validateur/agentCoordinateur";
 import AgentsDecision from "./page/AgentsDecision";
-import Login from "./components/Login";
-import SignupPage from "./components/Signup";
+import Login from "./components/auth/login";
+import SignupPage from "./components/auth/signup";
+import ChoixProfil, { BoutonChangerProfil, DemoLien, ACCUEIL_PAR_ROLE } from "./components/ChoixProfil";
 
 function App() {
   const { user, login} = useAuth();
@@ -30,7 +31,8 @@ function App() {
   const hasChecked = useRef(false);
 
   // "password" (maison / démo) ou "windows" (entreprise, LDAP)
-  const AUTH_MODE = import.meta.env.VITE_AUTH_MODE || "password";
+  // "demo" (3 boutons, sans mot de passe) | "password" (matricule + mot de passe) | "windows" (entreprise, LDAP)
+  const AUTH_MODE = import.meta.env.VITE_AUTH_MODE || "demo";
 
   // useEffect(() => {
   //   if (hasChecked.current) {
@@ -94,16 +96,23 @@ function App() {
 
   
   return (
+    <>
+    {AUTH_MODE === "demo" && user && <BoutonChangerProfil />}
     <Routes>
       {/* 🔓 PAGE DE BIENVENUE UNIQUE AU PREMIER CHARGEMENT */}
       {/* <Route path="/" element={<Welcome />} /> */}
 
-      <Route path="/" element={user ? <Welcome /> : <Navigate to="/login" replace />} />
+      <Route path="/demo/:profil" element={<DemoLien />} />
+      <Route path="/" element={
+        AUTH_MODE === "demo"
+          ? (user ? <Navigate to={ACCUEIL_PAR_ROLE[user.role || user.Role] ?? "/"} replace /> : <ChoixProfil />)
+          : (user ? <Welcome /> : <Navigate to="/login" replace />)
+      } />
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
       <Route path="/signup" element={<SignupPage />} />
 
       {/* 🔒 ACCÈS ADMINISTRATION */}
-      <Route path="/home@admin" element={<ProtectedRoute roles={["Admin"]}><HomeAdmin /></ProtectedRoute>} />
+      <Route path="/home@admin/:id?" element={<ProtectedRoute roles={["Admin"]}><HomeAdmin /></ProtectedRoute>} />
       <Route path="/utilisateur/ListeUser" element={<ProtectedRoute roles={["Admin"]}><ListeUser /></ProtectedRoute>} />
       <Route path="/fournisseur/ListeFournisseur" element={<ProtectedRoute roles={["Admin"]}><ListeFournisseur /></ProtectedRoute>} />
       <Route path="/origine/ListeOrigine" element={<ProtectedRoute roles={["Admin"]}><ListeOrigine /></ProtectedRoute>} />
@@ -111,11 +120,11 @@ function App() {
       <Route path="/taux/Historique" element={<ProtectedRoute roles={["Admin"]}><HistoriqueTaux /></ProtectedRoute>} />
 
       {/* 🔒 ACCÈS DEMANDEUR */}
-      <Route path="/home@demandeur" element={<ProtectedRoute roles={["Demandeur"]}><Demandeur /></ProtectedRoute>} />
+      <Route path="/home@demandeur/:id?" element={<ProtectedRoute roles={["Demandeur"]}><Demandeur /></ProtectedRoute>} />
 
       {/* 🔒 ACCÈS VALIDATEUR ET COMPTABILITÉ (Ajoutez vos composants ici plus tard) */}
-      <Route path="/home@validateur" element={<ProtectedRoute roles={["Validateur"]}><Valid /></ProtectedRoute>} />
-      <Route path="/home@comptabilite" element={<ProtectedRoute roles={["Comptabilité"]}><Comptabilite/></ProtectedRoute>} />
+      <Route path="/home@validateur/:id?" element={<ProtectedRoute roles={["Validateur"]}><Valid /></ProtectedRoute>} />
+      <Route path="/home@comptabilite/:id?" element={<ProtectedRoute roles={["Comptabilité"]}><Comptabilite/></ProtectedRoute>} />
       <Route path="/traiter-demande/:id"  element={<ProtectedRoute roles={["Comptabilité"]}><TraitementDemande/></ProtectedRoute>} />
       <Route path="/traitementautomatique"  element={<ProtectedRoute roles={["Comptabilité"]}><TraitementAutomatiqueDocument/></ProtectedRoute>} />
       <Route path="/detection-anomalie/:designation" element={<ProtectedRoute roles={["Comptabilité"]}><DetectionAnomalie/></ProtectedRoute>} />
@@ -123,8 +132,9 @@ function App() {
       {/* Si l'URL n'est pas reconnue ou qu'il y a un problème, retour à l'accueil de bienvenue */}
       <Route path="*" element={<Navigate to="/" replace />} />
 
-      <Route path="/agents-decision" element={<AgentsDecision />} />
+      <Route path="/agents-decision" element={<ProtectedRoute roles={["Comptabilité"]}><AgentsDecision /></ProtectedRoute>} />
     </Routes>
+    </>
   );
 }
 

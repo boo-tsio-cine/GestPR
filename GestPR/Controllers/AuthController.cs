@@ -25,10 +25,12 @@ namespace GestPR.Controllers
         private readonly AppDbContext _context;
         private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly string _identityConnectionString;
+        private readonly IConfiguration _config;
 
         public AuthController(AppDbContext context, IConfiguration configuration, IHttpContextAccessor httpContextAccessor)
         {
             _context = context;
+            _config = configuration;
             _identityConnectionString = configuration.GetConnectionString("StarIdentityConnection") ?? "";
             _httpContextAccessor = httpContextAccessor;
         }
@@ -232,6 +234,50 @@ namespace GestPR.Controllers
         //        });
         //    }
         //}
+
+        // ==========================================
+        // MODE DÉMO : connexion par lien, SANS mot de passe, via l'Id exact en base.
+        // admin = 1, comptabilite = 2, validateur = 3, demandeur = 18
+        // Désactivé tant que "Auth:AllowDemoLogin" n'est pas à true (jamais en production).
+        // ==========================================
+        [HttpGet("demo-login/{profil}")]
+        public async Task<IActionResult> DemoLogin(string profil)
+        {
+            if (!_config.GetValue<bool>("Auth:AllowDemoLogin"))
+                return NotFound();
+
+            // Un nombre dans l'URL (/demo/12) = connexion directe avec cet Id ; sinon un nom de profil
+            int? id = int.TryParse(profil, out var idDirect)
+                ? idDirect
+                : profil.ToLowerInvariant() switch
+                {
+                    "admin" => 1,
+                    "comptabilite" => 2,
+                    "validateur" => 3,
+                    "demandeur" => 18,
+                    _ => null
+                };
+            if (id == null)
+                return BadRequest(new { message = "Profil inconnu." });
+
+            var user = await _context.ApplicationUsers
+                .FirstOrDefaultAsync(u => u.Id == id.Value && u.ApplicationName == "GestPR");
+
+            if (user == null)
+                return NotFound(new { message = $"Aucun utilisateur GestPR avec l'Id {id} dans la base." });
+
+            return Ok(new
+            {
+                Connected = true,
+                Id = user.Id,
+                Username = user.AdUsername,
+                Nom = user.Nom,
+                Prenom = user.Prenom,
+                Mail = user.Mail,
+                Role = user.Role,
+                Site = user.Site
+            });
+        }
 
         // ==========================================
         // 2. RECUPERER LES UTILISATEURS (Pour l'affichage)
