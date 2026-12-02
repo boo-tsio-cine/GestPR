@@ -1,38 +1,44 @@
 ﻿using GestPR.Models.Agents;
+using System.Globalization;
 
 namespace GestPR.Service.Agents
 {
     public class AgentControleurRisqueService
     {
+        private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
+
         public ResultatRisque EvaluerRisque(OffreArticle offre, decimal prixMoyenHistorique)
         {
             var motifs = new List<string>();
             int score = 0;
 
-            // Écart de prix important par rapport à l'historique
+            // 1) Écart de prix par rapport à l'historique de l'article (max 2 points)
             if (prixMoyenHistorique > 0)
             {
                 var ecart = Math.Abs(offre.PrixUnitaire - prixMoyenHistorique) / prixMoyenHistorique;
+                var ecartPct = Math.Round(ecart * 100, 0);
+                var moyenne = prixMoyenHistorique.ToString("N0", Fr);
+
                 if (ecart > 0.5m)
                 {
                     score += 2;
-                    motifs.Add($"Écart de prix de {ecart:P0} par rapport à la moyenne historique");
+                    motifs.Add($"Écart de prix de {ecartPct} % par rapport à la moyenne historique sur cet article ({moyenne} Ar)");
                 }
                 else if (ecart > 0.2m)
                 {
                     score += 1;
-                    motifs.Add($"Écart de prix modéré de {ecart:P0}");
+                    motifs.Add($"Écart de prix modéré de {ecartPct} % par rapport à la moyenne historique ({moyenne} Ar)");
                 }
             }
 
-            // Fournisseur inconnu
+            // 2) Fournisseur sans historique (2 points)
             if (!offre.FournisseurConnu)
             {
                 score += 2;
                 motifs.Add("Fournisseur sans historique dans le système");
             }
 
-            // Délai de livraison anormalement court ou long
+            // 3) Délai incohérent (1 point)
             if (offre.HistoriqueDelaiFiable)
             {
                 var reel = offre.DelaiMoyenReelJours!.Value;
@@ -51,7 +57,7 @@ namespace GestPR.Service.Agents
 
             var niveau = score >= 4 ? "Élevé" : score >= 2 ? "Moyen" : "Faible";
 
-            return new ResultatRisque { NiveauRisque = niveau, Motifs = motifs };
+            return new ResultatRisque { NiveauRisque = niveau, Score = score, ScoreMax = 5, Motifs = motifs };
         }
     }
 }

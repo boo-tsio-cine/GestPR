@@ -9,14 +9,18 @@ namespace GestPR.Service.Agents
             if (offres == null || offres.Count == 0)
                 return new List<OffreComparee>();
 
+            // On compare sur le délai EFFECTIF : délai réel moyen observé si le fournisseur
+            // a au moins 3 livraisons confirmées, sinon délai annoncé.
             var prixMin = offres.Min(o => o.PrixUnitaire);
-            var delaiMin = offres.Min(o => o.DelaiLivraisonJours);
+            var delaiMin = offres.Min(o => DelaiEffectif(o));
 
             var resultats = offres.Select(o =>
             {
-                // Score composite : 70% prix, 30% délai, ramenés sur 100 (plus bas = meilleur)
-                var scorePrix = prixMin / o.PrixUnitaire * 100;
-                var scoreDelai = o.DelaiLivraisonJours > 0 ? (decimal)delaiMin / o.DelaiLivraisonJours * 100 : 100;
+                var delai = DelaiEffectif(o);
+
+                // Score composite : 70 % prix, 30 % délai, ramenés sur 100 (meilleure offre = 100)
+                var scorePrix = o.PrixUnitaire > 0 ? prixMin / o.PrixUnitaire * 100 : 0;
+                var scoreDelai = delaiMin / delai * 100;
                 var scoreGlobal = scorePrix * 0.7m + scoreDelai * 0.3m;
 
                 return new OffreComparee
@@ -24,19 +28,22 @@ namespace GestPR.Service.Agents
                     Fournisseur = o.Fournisseur,
                     PrixUnitaire = o.PrixUnitaire,
                     DelaiLivraisonJours = o.DelaiLivraisonJours,
-                    ScoreGlobal = Math.Round(scoreGlobal, 2)
+                    DelaiEffectifJours = Math.Round(delai, 1),
+                    ScoreGlobal = Math.Round(scoreGlobal, 2),
+                    FournisseurConnu = o.FournisseurConnu,
+                    NbCommandes = o.NbCommandes
                 };
-            }).OrderByDescending(r => r.ScoreGlobal).ToList();
+            })
+            .OrderByDescending(r => r.ScoreGlobal)
+            .ThenBy(r => r.PrixUnitaire)
+            .ToList();
 
-            if (resultats.Any())
-                resultats[0].EstRecommandee = true;
-
+            resultats[0].EstRecommandee = true;
             return resultats;
         }
 
-
-
+        // Jamais 0 : évite la division par zéro si une livraison a eu lieu le jour même
         private static decimal DelaiEffectif(OffreArticle o) =>
-            o.HistoriqueDelaiFiable ? o.DelaiMoyenReelJours!.Value : o.DelaiLivraisonJours;
+            Math.Max(1m, o.HistoriqueDelaiFiable ? o.DelaiMoyenReelJours!.Value : o.DelaiLivraisonJours);
     }
 }
