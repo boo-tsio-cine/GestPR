@@ -252,7 +252,7 @@ namespace GestPR.Service
         }
 
         // 💡 UN SEUL BLOC : Reçoit le fichier, génère le GUID unique et l'enregistre sur le disque dur
-        public async Task<bool> SoumettreDemandeAsync(int id, IFormFile pdfFile, string articlesJson, string? commentaire, string? typeDossier, string? immo, string? devise, decimal? cours)
+        public async Task<bool> SoumettreDemandeAsync(int id, IFormFile pdfFile, string articlesJson, string? commentaire, string? typeDossier, string? immo, string? devise, decimal? cours, int? validateurId = null)
         {
             var demande = await _repo.GetByIdAsync(id);
             if (demande == null) return false;
@@ -267,7 +267,7 @@ namespace GestPR.Service
                 try
                 {
                     var rawJson = articlesJson.Trim();
-                    if(rawJson.StartsWith("{") && rawJson.EndsWith("}"))
+                    if (rawJson.StartsWith("{") && rawJson.EndsWith("}"))
                     {
                         rawJson = $"[{rawJson}]"; // Encapsule dans un tableau si c'est un objet unique
                     }
@@ -288,10 +288,27 @@ namespace GestPR.Service
                         }
                     }
                 }
-                catch(JsonException ex)
+                catch (JsonException ex)
                 {
                     Console.WriteLine($"[WARN] Format articlesJson invalide : {ex.Message}");
                 }
+            }
+
+            // 1bis. Valideur choisi par l'Agent Coordinateur : il doit être actif ET avoir un plafond suffisant
+            ApplicationUser? valideurChoisi = null;
+            if (validateurId.HasValue)
+            {
+                valideurChoisi = await _context.ApplicationUsers
+                    .FirstOrDefaultAsync(u => u.Id == validateurId.Value && u.Role == "Validateur");
+                if (valideurChoisi == null)
+                    throw new InvalidOperationException("Valideur introuvable.");
+                if (valideurChoisi.IsActive != 1)
+                    throw new InvalidOperationException("Ce valideur est inactif.");
+
+                var montantDossier = demande.Articles.Sum(a => a.PrixDeRevient);
+                if (!valideurChoisi.PlafondFinancier.HasValue || valideurChoisi.PlafondFinancier.Value < montantDossier)
+                    throw new InvalidOperationException(
+                        $"Le plafond du valideur choisi ne couvre pas le montant du dossier ({montantDossier:N0} Ar).");
             }
 
             // 2. Gestion du fichier PDF
@@ -316,6 +333,7 @@ namespace GestPR.Service
             }
 
             demande.Status = "En cours";
+            if (valideurChoisi != null) demande.ValidateurId = valideurChoisi.Id;
 
             // 🕒 Point de depart du chrono pour l'estimation du delai de validation :
             // c'est a partir d'ici que la demande attend une decision du validateur.
@@ -377,6 +395,9 @@ namespace GestPR.Service
                 try
                 {
                     var validateurs = await repo.GetUsersByRoleAsync("Validateur");
+                    // Seul le valideur désigné par l'Agent Coordinateur reçoit le mail
+                    if (validateurId.HasValue)
+                        validateurs = validateurs.Where(v => v.Id == validateurId.Value).ToList();
                     var emailsValidateurs = validateurs.Select(v => v.Mail!).Where(e => !string.IsNullOrWhiteSpace(e)).ToList();
 
                     if (emailsValidateurs.Count > 0)
@@ -673,8 +694,8 @@ namespace GestPR.Service
             DemandeurId = d.DemandeurId,
             PdfFileName = d.PdfFileName,
             Commentaire = d.Commentaire ?? "",
-            CodeMagasin= d.CodeMagasin ?? "",
-            CodeSociete= d.CodeSociete ?? "",
+            CodeMagasin = d.CodeMagasin ?? "",
+            CodeSociete = d.CodeSociete ?? "",
             Articles = d.Articles.Select(a => new ArticleResponseDto
             {
                 Id = a.Id,

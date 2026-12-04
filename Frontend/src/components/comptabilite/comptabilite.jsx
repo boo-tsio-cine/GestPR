@@ -149,14 +149,16 @@ function Comptabilite(){
         </div>
         <Card className="card">
             <CardHeader className="compta-filtre-header">
+                 <Link to="/agents-decision" className="btn btn-primary btn-sm mb-2">
+                                🤝 Comparer des offres fournisseurs
+                            </Link>
+                            <Link to="/agent-coordinateur" className="btn btn-outline-primary btn-sm mb-2 ms-2">🧭 Coordinateur</Link>
+                            
                 <nav className="navbar navbar-expand-lg  shadow-sm rounded mb-4 navfiltre">
                     <div className="container-fluid">
                         <span className="navbar-brand fw-bold">Filtres</span><br/>
                         <div className="row g-3 w-100">
-                            <Link to="/agents-decision" className="btn btn-primary btn-sm mb-2">
-                                🤝 Comparer des offres fournisseurs
-                            </Link>
-                            <div className="col-md-2">
+                           <div className="col-md-2">
                                 <label htmlFor="dateFilter" className="form-label">Date</label>
                                 <Input type="date" id="dateFilter" className="form-control" value={filtrerDate} onChange={(e) => setFiltrerDate(e.target.value)} />
                             </div>

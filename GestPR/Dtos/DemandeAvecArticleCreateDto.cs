@@ -9,7 +9,7 @@ namespace GestPR.Dtos
         public string CodeLot { get; set; } = "";
         public string Designation { get; set; } = "";
         public int DemandeId { get; set; }
-        public decimal PrixDeRevient {get; set;}
+        public decimal PrixDeRevient { get; set; }
         public string CodeArticle { get; set; } = "";
         public string DescArticle { get; set; } = "";
     }
@@ -30,7 +30,7 @@ namespace GestPR.Dtos
         public string CodeLot { get; set; } = "";
         public string Designation { get; set; } = "";
         public int DemandeId { get; set; }
-        public decimal PrixDeRevient {get;set;}
+        public decimal PrixDeRevient { get; set; }
         public string CodeArticle { get; set; } = "";
         public string DescArticle { get; set; } = "";
     }
@@ -63,6 +63,9 @@ namespace GestPR.Dtos
         // Cours de change saisi manuellement par l'utilisateur pour ce traitement
         public string? Devise { get; set; }
         public decimal? Cours { get; set; }
+
+        // Valideur choisi avec l'Agent Coordinateur (null = ancien comportement : tous les valideurs)
+        public int? ValidateurId { get; set; }
     }
 
     public class UpdateStatusDto

@@ -37,5 +37,9 @@ namespace GestPR.Models
 
         [StringLength(100)]
         public string? Site { get; set; }
+
+        // Montant maximal (en Ar) que ce valideur peut valider. Null = plafond non défini.
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? PlafondFinancier { get; set; }
     }
 }

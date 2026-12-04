@@ -233,6 +233,7 @@ namespace GestPR
             builder.Services.AddHostedService<AgentRoutageService>();
             builder.Services.AddScoped<AgentControleurRisqueService>();
             builder.Services.AddScoped<AgentNegociateurService>();
+            builder.Services.AddScoped<AgentCoordinateurService>();
             builder.Services.AddScoped<IEstimationDelaiService, EstimationDelaiService>();
             builder.Services.AddScoped<ReceptionService>();
             builder.Services.AddScoped<FournisseurFiabiliteService>();

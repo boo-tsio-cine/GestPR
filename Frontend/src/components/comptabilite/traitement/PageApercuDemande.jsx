@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState} from 'react';
 import { useNavigate } from "react-router-dom";
 import html2pdf from 'html2pdf.js';
 import "./PageApercuDemande.css";
+import CoordinateurEnvoi from "./CoordinateurEnvoi";
 
 const taux_assurance = 0.2;
 
@@ -61,6 +62,7 @@ export default function PageApercuDemande({idDemande, userRole = "Demandeur", on
     const [statut, setStatut] = useState(donneesInitiales?.statut || "Nouvelle");
     const [tauxAssurance, setTauxAssurance] = useState(donneesInitiales?.tauxAssurance ?? 0.2);
     const [loading, setLoading] = useState(!donneesInitiales);
+    const [afficherCoordinateur, setAfficherCoordinateur] = useState(false);
 
     useEffect(() => {
         if (donneesInitiales) {
@@ -237,7 +239,8 @@ export default function PageApercuDemande({idDemande, userRole = "Demandeur", on
         html2pdf().from(element).save();
     };
 
-   const handleEnvoyerOfficiel = async () => {
+   const handleEnvoyerOfficiel = async (validateurId) => {
+        setAfficherCoordinateur(false);
         // 1. Cibler la zone A4 simulée à l'écran
         const element = document.getElementById('zone-a4-pdf');
         if (!element) {
@@ -290,6 +293,9 @@ export default function PageApercuDemande({idDemande, userRole = "Demandeur", on
             formData.append("typeDossier", dossierData.typeDossier || "");
             formData.append("immo", dossierData.immo || "");
 
+            // Valideur choisi avec l'Agent Coordinateur : seul lui recevra le dossier et le mail
+            if (validateurId) formData.append("validateurId", String(validateurId));
+
             // Cours de change saisi manuellement : envoyé pour être mémorisé dans Redis
             // (voir CoursChangeService côté backend) afin de pré-remplir le prochain traitement
             formData.append("devise", dossierData.unitcours || "");
@@ -312,7 +318,7 @@ export default function PageApercuDemande({idDemande, userRole = "Demandeur", on
 
         } catch (err) {
             console.error("Erreur lors de l'envoi :", err);
-            toast.error("Une erreur est survenue lors de l'envoi.");
+            toast.error(err.response?.data?.message || "Une erreur est survenue lors de l'envoi.");
         }
     };
 
@@ -695,13 +701,21 @@ export default function PageApercuDemande({idDemande, userRole = "Demandeur", on
                 </div>
             </div>
 
+            {afficherCoordinateur && (
+                <CoordinateurEnvoi
+                    montant={Object.values(resultatsParArticle).reduce((s, a) => s + (a.puAriary || 0), 0)}
+                    onConfirm={handleEnvoyerOfficiel}
+                    onAnnuler={() => setAfficherCoordinateur(false)}
+                />
+            )}
+
             {userRole === "Demandeur" && (
                 <div className="text-end mt-4 no-print">
                     <button className="btn btn-secondary me-2" onClick={onRetour}>
                         Modifier les saisies
                     </button>
-                    <button className="btn btn-success" onClick={handleEnvoyerOfficiel}>
-                        🚀 Envoyer définitivement
+                    <button className="btn btn-success" onClick={() => setAfficherCoordinateur(true)}>
+                        🧭 Choisir le valideur et envoyer
                     </button>
                 </div>
             )}
